@@ -45,6 +45,7 @@ function QuizTestContent() {
 
   const book = searchParams.get('book') || '';
   const chapters = searchParams.get('chapters') || '';
+  const memorizedFilter = searchParams.get('memorized') || 'all';
   const totalQuestions = parseInt(searchParams.get('totalQuestions') || '10');
   const timeLimit = parseInt(searchParams.get('timeLimit') || '30');
   const questionType = searchParams.get('questionType') as 'word-to-definition' | 'definition-to-word';
@@ -64,6 +65,12 @@ function QuizTestContent() {
         } else {
           vocabulariesData = [];
         }
+
+        if (memorizedFilter === 'memorized') {
+          vocabulariesData = vocabulariesData.filter(vocabulary => vocabulary.memorized);
+        } else if (memorizedFilter === 'unmemorized') {
+          vocabulariesData = vocabulariesData.filter(vocabulary => !vocabulary.memorized);
+        }
         
         setVocabularies(vocabulariesData);
         setLoading(false);
@@ -74,7 +81,7 @@ function QuizTestContent() {
     };
 
     loadVocabularies();
-  }, [book, chapters]);
+  }, [book, chapters, memorizedFilter]);
 
   // Generate quiz questions
   useEffect(() => {

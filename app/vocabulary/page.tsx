@@ -2,12 +2,13 @@
 
 import { useBookChapterFilter } from '@/hooks/useBookChapterFilter';
 import Link from 'next/link';
+import ChapterSelectionActions from '@/components/ChapterSelectionActions';
 import { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import styles from './vocabulary.module.css';
 
 function VocabularyContent() {
     const { books, book, chapters, selectedChapters, filteredVocabularies,
-        handleBookSelect, handleChapterToggle, selectAllChapters, clearAllChapters } = useBookChapterFilter();
+        handleBookSelect, handleChapterToggle, setSelectedChapters } = useBookChapterFilter();
     const [hidden, setHidden] = useState(false);
     const [revealed, setRevealed] = useState<Set<string>>(new Set());
     const [shuffled, setShuffled] = useState(false);
@@ -55,7 +56,7 @@ function VocabularyContent() {
                         </select>
                         <div className={styles.chapterHeading}><span className={styles.label}>챕터</span><span>{selectedChapters.length ? `${selectedChapters.length}개 선택` : '전체 범위'}</span></div>
                         {chapters.length > 0 ? <>
-                            <div className={styles.smallActions}><button onClick={selectAllChapters}>전체 선택</button><button onClick={clearAllChapters}>선택 해제</button></div>
+                            <ChapterSelectionActions key={book} chapters={chapters} onSelectionChange={setSelectedChapters} />
                             <div className={styles.chapters}>{chapters.map(chapter => <label key={chapter.id} className={styles.chapter}>
                                 <input type="checkbox" checked={selectedChapters.includes(chapter.id)} onChange={event => handleChapterToggle(chapter.id, event.target.checked)} /><span>{chapter.name}</span>
                             </label>)}</div>

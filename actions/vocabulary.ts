@@ -97,6 +97,17 @@ export const updateVocabulary = async (data: Vocabulary): Promise<void> => {
     if (error) throw new Error(error.message);
 }
 
+export async function updateVocabulariesMemorized(ids: string[], memorized: boolean): Promise<void> {
+    if (ids.length === 0) return;
+
+    const { error } = await supabase
+        .from('vocabularies')
+        .update({ memorized })
+        .in('id', ids);
+
+    if (error) throw new Error(error.message);
+}
+
 export async function deleteVocabulary(formData: FormData) {
     const id = formData.get("id") as string;
 

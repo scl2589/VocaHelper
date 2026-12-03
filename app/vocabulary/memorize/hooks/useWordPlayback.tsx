@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Vocabulary } from '@/types/vocabulary';
 
-export function useWordPlayback(vocabularies: Vocabulary[], filteredVocabularies: Vocabulary[]) {
+export function useWordPlayback(vocabularies: Vocabulary[]) {
   const [order, setOrder] = useState(0);
   const [showDefinition, setShowDefinition] = useState(false);
   const [isPronounced, setIsPronounced] = useState(true);
@@ -19,17 +19,12 @@ export function useWordPlayback(vocabularies: Vocabulary[], filteredVocabularies
       }
     } catch { /* Use the default when storage is unavailable. */ }
   }, []);
-  const [showOnlyUnmemorized, setShowOnlyUnmemorized] = useState(false);
-
   // Refs for interval and state values to avoid closure issues
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const orderRef = useRef(order);
   const vocabulariesRef = useRef(vocabularies);
-  const filteredVocabulariesRef = useRef(filteredVocabularies);
-  const showOnlyUnmemorizedRef = useRef(showOnlyUnmemorized);
 
-  // 현재 보여지는 단어장
-  const currentVocabularies = showOnlyUnmemorized ? filteredVocabularies : vocabularies;
+  const currentVocabularies = vocabularies;
   const currentWord = currentVocabularies[order];
 
   // 상태가 변경되면 ref 업데이트
@@ -41,20 +36,12 @@ export function useWordPlayback(vocabularies: Vocabulary[], filteredVocabularies
     vocabulariesRef.current = vocabularies;
   }, [vocabularies]);
 
-  useEffect(() => {
-    filteredVocabulariesRef.current = filteredVocabularies;
-  }, [filteredVocabularies]);
-
-  useEffect(() => {
-    showOnlyUnmemorizedRef.current = showOnlyUnmemorized;
-  }, [showOnlyUnmemorized]);
-
-  // 단어가 바뀌거나 필터가 바뀌면 첫번째 단어로 이동하기
+  // 단어 목록이 줄어들면 현재 위치가 범위를 벗어나지 않도록 보정
   useEffect(() => {
     if (currentVocabularies.length > 0 && order >= currentVocabularies.length) {
       setOrder(0);
     }
-  }, [showOnlyUnmemorized, currentVocabularies.length, order]);
+  }, [currentVocabularies.length, order]);
 
   // Unmount시 인터벌 정리
   useEffect(() => {
@@ -176,8 +163,7 @@ export function useWordPlayback(vocabularies: Vocabulary[], filteredVocabularies
     readCycle(currentWord);
 
     intervalRef.current = setInterval(() => {
-      const list = showOnlyUnmemorizedRef.current
-        ? filteredVocabulariesRef.current : vocabulariesRef.current;
+      const list = vocabulariesRef.current;
       if (!list.length || cycle.failed) {
         if (intervalRef.current) clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -223,17 +209,12 @@ export function useWordPlayback(vocabularies: Vocabulary[], filteredVocabularies
     if (isPlaying) startPlayback();
   }, [isPlaying, startPlayback]);
 
-  const toggleFilter = useCallback(() => {
-    if (isPlaying && intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-      setIsPlaying(false);
-    }
-
-    setShowOnlyUnmemorized((prev) => !prev);
-    setOrder(0); // 첫 단어로 다시 이동
+  // Marking a word removes it at the current index. Hide its meaning and
+  // cancel its timer before the replacement word is rendered.
+  const prepareNextWord = useCallback(() => {
+    stopPlayback();
     setShowDefinition(false);
-  }, [isPlaying]);
+  }, [stopPlayback]);
 
   // 다시 첫 단어로 이동하고, 뜻 숨기기
   const resetPosition = useCallback(() => {
@@ -252,14 +233,13 @@ export function useWordPlayback(vocabularies: Vocabulary[], filteredVocabularies
     repetitionsPerWord,
     handleRepetitionChange,
     isPlaying,
-    showOnlyUnmemorized,
     currentVocabularies,
     currentWord,
     speakWord,
     handleClickSpeaker,
     handleNavigation,
     handleClickPlay,
-    toggleFilter,
     resetPosition,
+    prepareNextWord,
   };
 }

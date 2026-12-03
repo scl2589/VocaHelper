@@ -10,6 +10,7 @@ export function useKeyboardNavigation(
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (!isEnabled) return;
+      if (e.target instanceof HTMLElement && e.target.closest('input, select, textarea, button, a, [contenteditable="true"]')) return;
 
       switch (e.key) {
         case 'ArrowRight':

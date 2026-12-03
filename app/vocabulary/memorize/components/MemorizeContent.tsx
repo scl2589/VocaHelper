@@ -5,12 +5,10 @@ import { Vocabulary } from '@/types/vocabulary';
 
 interface MemorizeContentProps {
   currentVocabularies: Vocabulary[];
-  filteredVocabularies: Vocabulary[];
-  vocabularies: Vocabulary[];
+  hasSelectedChapters: boolean;
   order: number;
   isPlaying: boolean;
   isPronounced: boolean;
-  showOnlyUnmemorized: boolean;
   isShuffled: boolean;
   showDefinition: boolean;
   currentWord: Vocabulary | null;
@@ -19,21 +17,17 @@ interface MemorizeContentProps {
   onShuffle: () => void;
   onPlay: () => void;
   onPronounce: () => void;
-  onFilter: () => void;
   onToggleDefinition: () => void;
-  onToggleMemorized: (word: Vocabulary) => void;
+  onMarkMemorized: (word: Vocabulary) => void;
   onNavigation: (direction: 'prev' | 'next') => void;
-  onUpdateVocabulary: (word: Vocabulary) => void;
 }
 
 export default function MemorizeContent({
   currentVocabularies,
-  filteredVocabularies,
-  vocabularies,
+  hasSelectedChapters,
   order,
   isPlaying,
   isPronounced,
-  showOnlyUnmemorized,
   isShuffled,
   showDefinition,
   currentWord,
@@ -42,13 +36,11 @@ export default function MemorizeContent({
   onShuffle,
   onPlay,
   onPronounce,
-  onFilter,
   onToggleDefinition,
-  onToggleMemorized,
+  onMarkMemorized,
   onNavigation,
-  onUpdateVocabulary,
 }: MemorizeContentProps) {
-  if (currentVocabularies.length === 0) {
+  if (currentVocabularies.length === 0 && !hasSelectedChapters) {
     return (
       <div className="flex flex-col items-center justify-center h-72 rounded-2xl shadow-md dark:shadow-gray-900/30 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 mb-2 p-6">
         <svg
@@ -76,7 +68,7 @@ export default function MemorizeContent({
     );
   }
 
-  if (filteredVocabularies.length === 0 && showOnlyUnmemorized) {
+  if (currentVocabularies.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-72 rounded-2xl shadow-md dark:shadow-gray-900/30 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 mb-6 p-6">
         <svg
@@ -93,18 +85,13 @@ export default function MemorizeContent({
           />
         </svg>
         <div className="text-center text-lg font-medium text-gray-600 dark:text-gray-300">
-          모든 단어를 외웠어요!
+          학습할 단어가 없어요
         </div>
         <p className="text-center text-gray-500 dark:text-gray-400 text-sm mt-2">
-          축하합니다! 모든 단어를 외우셨습니다.
+          선택한 챕터의 단어를 모두 외웠어요.
           <br />
-          다른 챕터를 선택하거나 &apos;전체 보기&apos;를 눌러보세요.
+          외운 단어 관리 탭에서 다시 학습할 단어를 선택할 수 있어요.
         </p>
-        <button
-          onClick={onFilter}
-          className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-lg shadow transition-colors duration-200">
-          전체 단어 보기
-        </button>
       </div>
     );
   }
@@ -120,16 +107,12 @@ export default function MemorizeContent({
         totalWords={currentVocabularies.length}
         isPlaying={isPlaying}
         isPronounced={isPronounced}
-        showOnlyUnmemorized={showOnlyUnmemorized}
         isShuffled={isShuffled}
         repetitionsPerWord={repetitionsPerWord}
         onRepetitionChange={onRepetitionChange}
         onShuffle={onShuffle}
         onPlay={onPlay}
         onPronounce={onPronounce}
-        onFilter={onFilter}
-        filteredCount={filteredVocabularies.length}
-        totalCount={vocabularies.length}
       />
 
       <div className="rounded-2xl shadow-sm dark:shadow-gray-900/30 overflow-hidden mb-6 transition-all duration-300 hover:shadow-sm bg-white dark:bg-gray-700">
@@ -137,15 +120,13 @@ export default function MemorizeContent({
           <WordCard
             word={currentWord}
             showDefinition={showDefinition}
-            onToggleMemorized={onToggleMemorized}
+            onMarkMemorized={onMarkMemorized}
           />
         </div>
       </div>
 
       <NavigationButtons
-        word={currentWord}
         handleNavigation={onNavigation}
-        onUpdateVocabulary={onUpdateVocabulary}
       />
     </>
   );

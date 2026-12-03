@@ -40,7 +40,7 @@ function setup(repetitions) {
     setInterval: fn => { timer = fn; return 1; }, clearInterval: () => { timer = null; },
   };
   vm.runInNewContext(source, context);
-  const words = [{ id: 'a', word: 'apple', definitions: [{ definition: '사과' }, { definition: '사과나무' }] },
+  let words = [{ id: 'a', word: 'apple', definitions: [{ definition: '사과' }, { definition: '사과나무' }] },
     { id: 'b', word: 'banana', definitions: [{ definition: '바나나' }] }];
   function render() {
     cursor = 0;
@@ -50,6 +50,11 @@ function setup(repetitions) {
   }
   render(); render();
   return { get api() { return api; }, queue, render,
+    removeCurrentWord() {
+      const id = api.currentWord.id;
+      words = words.filter(word => word.id !== id);
+      render(); render();
+    },
     tick() { timer?.(); render(); }, finish() { queue.shift().onend(); },
     get running() { return timer !== null; } };
 }
@@ -107,3 +112,30 @@ for (const invalid of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) 
   assert.equal(setup(invalid).api.repetitionsPerWord, 10);
 }
 console.log('Passed: custom repetition counts and invalid input rejection.');
+
+// Mirrors marking the current word as memorized, which removes it from study.
+for (const playing of [false, true]) {
+  const marked = setup(1);
+  if (playing) { marked.api.handleClickPlay(); marked.render(); }
+  else { marked.api.handleNavigation('next'); marked.render(); }
+  marked.api.setShowDefinition(true); marked.render();
+  assert.equal(marked.api.showDefinition, true);
+  marked.api.prepareNextWord();
+  marked.removeCurrentWord();
+  assert.equal(marked.api.currentWord.id, 'b');
+  assert.equal(marked.api.showDefinition, false, 'The next word must start with its meaning hidden');
+  assert.equal(marked.running, false);
+  assert.equal(marked.queue.length, 0);
+  marked.api.handleNavigation('next'); marked.render();
+  assert.equal(marked.api.showDefinition, true, 'The new meaning can still be revealed');
+  marked.api.prepareNextWord(); marked.removeCurrentWord();
+  assert.equal(marked.api.currentWord, undefined);
+  assert.equal(marked.api.showDefinition, false);
+}
+const last = setup(1);
+last.api.setOrder(1); last.render();
+last.api.setShowDefinition(true); last.render();
+last.api.prepareNextWord(); last.removeCurrentWord();
+assert.equal(last.api.currentWord.id, 'a');
+assert.equal(last.api.showDefinition, false);
+console.log('Passed: memorized word replacement hides meanings, cancels playback, wraps the last index, and handles an empty list.');

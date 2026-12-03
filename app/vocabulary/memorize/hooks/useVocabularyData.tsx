@@ -17,14 +17,12 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 
 export function useVocabularyData() {
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([]);
-  const [originalVocabularies, setOriginalVocabularies] = useState<Vocabulary[]>([]);
+  const [originalVocabularyOrder, setOriginalVocabularyOrder] = useState<string[]>([]);
   const [isShuffled, setIsShuffled] = useState(false);
-  const [filteredVocabularies, setFilteredVocabularies] = useState<Vocabulary[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
   const [book, setBook] = useState('');
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [selectedChapters, setSelectedChapters] = useState<string[]>([]);
-  const [showOnlyUnmemorized, setShowOnlyUnmemorized] = useState(false);
 
   // 단어책 목록 로드하기
   useEffect(() => {
@@ -50,26 +48,23 @@ export function useVocabularyData() {
 
   // 단어장이 바뀌면 단어 로드하기
   useEffect(() => {
-    if (selectedChapters.length === 0) return;
+    if (selectedChapters.length === 0) {
+      setVocabularies([]);
+      setOriginalVocabularyOrder([]);
+      setIsShuffled(false);
+      return;
+    }
 
     (async () => {
       const data = await getVocabulariesByChapters(selectedChapters);
       setVocabularies(data);
-      setOriginalVocabularies(data); // 원본 순서 저장
+      setOriginalVocabularyOrder(data.map((word) => word.id));
       setIsShuffled(false); // 새 데이터 로드시 섞인 상태 초기화
     })();
   }, [selectedChapters]);
 
-  // 외우지 못한 단어만 필터링하기
-  useEffect(() => {
-    if (vocabularies.length > 0) {
-      const filtered = vocabularies.filter((word) => !word.memorized);
-      setFilteredVocabularies(filtered);
-    }
-  }, [vocabularies]);
-
-  // 필터에 따른 현재 단어
-  const currentVocabularies = showOnlyUnmemorized ? filteredVocabularies : vocabularies;
+  const studyVocabularies = vocabularies.filter((word) => !word.memorized);
+  const memorizedVocabularies = vocabularies.filter((word) => word.memorized);
 
   // 단어책 선택
   const handleBookSelect = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -84,35 +79,29 @@ export function useVocabularyData() {
   // 단어 셔플/원래 순서 토글
   const shuffleVocabularies = useCallback(() => {
     if (isShuffled) {
-      // 현재 섞인 상태라면 원래 순서로 복원
-      setVocabularies(originalVocabularies);
+      const order = new Map(originalVocabularyOrder.map((id, index) => [id, index]));
+      setVocabularies((prev) => [...prev].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)));
       setIsShuffled(false);
     } else {
       // 현재 원래 순서라면 섞기
       setVocabularies((prev) => shuffleArray(prev));
       setIsShuffled(true);
     }
-  }, [isShuffled, originalVocabularies]);
-
-  // 외운/외우지 못한 단어 필터
-  const toggleFilter = useCallback(() => {
-    setShowOnlyUnmemorized((prev) => !prev);
-  }, []);
+  }, [isShuffled, originalVocabularyOrder]);
 
   return {
     vocabularies,
     setVocabularies,
-    filteredVocabularies,
+    studyVocabularies,
+    memorizedVocabularies,
     books,
     book,
     chapters,
     selectedChapters,
-    showOnlyUnmemorized,
+    setSelectedChapters,
     isShuffled,
-    currentVocabularies,
     handleBookSelect,
     handleChapterToggle,
     shuffleVocabularies,
-    toggleFilter,
   };
 }

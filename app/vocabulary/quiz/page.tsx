@@ -20,6 +20,8 @@ interface QuizSettings {
   answerType: 'multiple-choice' | 'text-input';
 }
 
+type MemorizedFilter = 'all' | 'unmemorized' | 'memorized';
+
 function QuizContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -29,6 +31,7 @@ function QuizContent() {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [selectedChapters, setSelectedChapters] = useState<string[]>([]);
   const [vocabularies, setVocabularies] = useState<Vocabulary[]>([]);
+  const [memorizedFilter, setMemorizedFilter] = useState<MemorizedFilter>('all');
   const [quizSettings, setQuizSettings] = useState<QuizSettings>({
     totalQuestions: 10,
     timeLimit: 30,
@@ -103,24 +106,25 @@ function QuizContent() {
     }
   };
 
-  const selectAllChapters = () => {
-    setSelectedChapters(chapters.map(chapter => chapter.id));
-  };
-
-  const clearAllChapters = () => {
-    setSelectedChapters([]);
-  };
+  const memorizedCount = vocabularies.filter(vocabulary => vocabulary.memorized).length;
+  const unmemorizedCount = vocabularies.length - memorizedCount;
+  const quizVocabularies = vocabularies.filter(vocabulary => {
+    if (memorizedFilter === 'memorized') return vocabulary.memorized;
+    if (memorizedFilter === 'unmemorized') return !vocabulary.memorized;
+    return true;
+  });
 
   const startQuiz = () => {
-    if (vocabularies.length === 0) {
-      alert('퀴즈를 풀 수 있는 단어가 없습니다. 단어장과 챕터를 선택해주세요.');
+    if (quizVocabularies.length < 2) {
+      alert('퀴즈를 시작하려면 선택한 범위에 단어가 2개 이상 있어야 해요.');
       return;
     }
 
-    const availableQuestions = Math.min(quizSettings.totalQuestions, vocabularies.length);
+    const availableQuestions = Math.min(quizSettings.totalQuestions, quizVocabularies.length);
     const params = new URLSearchParams({
       book: book,
       chapters: selectedChapters.join(','),
+      memorized: memorizedFilter,
       totalQuestions: availableQuestions.toString(),
       timeLimit: quizSettings.timeLimit.toString(),
       questionType: quizSettings.questionType,
@@ -164,12 +168,35 @@ function QuizContent() {
               selectedChapters={selectedChapters}
               handleBookSelect={handleBookSelect}
               handleChapterToggle={handleChapterToggle}
-              selectAllChapters={selectAllChapters}
-              clearAllChapters={clearAllChapters}
-              showQuickActions={true}
+              onSelectionChange={setSelectedChapters}
             />
 
-            {vocabularies.length > 0 && (
+            <fieldset className="mt-5 space-y-3">
+              <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">퀴즈에 포함할 단어</legend>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {([
+                  { value: 'all', label: '모든 단어', count: vocabularies.length },
+                  { value: 'unmemorized', label: '아직 외우지 않은 단어', count: unmemorizedCount },
+                  { value: 'memorized', label: '외운 단어', count: memorizedCount },
+                ] as const).map(option => (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors ${memorizedFilter === option.value ? 'border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-900/20' : 'border-gray-300 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-700'}`}>
+                    <input
+                      type="radio"
+                      name="memorizedFilter"
+                      value={option.value}
+                      checked={memorizedFilter === option.value}
+                      onChange={() => setMemorizedFilter(option.value)}
+                    />
+                    <span className="min-w-0 flex-1 text-sm text-gray-800 dark:text-gray-100">{option.label}</span>
+                    <span className="text-sm font-semibold text-gray-500 dark:text-gray-400">{option.count}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {quizVocabularies.length > 0 && (
               <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
                 <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -178,9 +205,14 @@ function QuizContent() {
                   <span className="font-medium">퀴즈 준비 완료!</span>
                 </div>
                 <p className="text-sm text-green-600 dark:text-green-400 mt-1">
-                  {getFilterDescription()}에서 총 {vocabularies.length}개의 단어로 퀴즈를 만들 수 있습니다.
+                  {getFilterDescription()}에서 선택한 단어 {quizVocabularies.length}개로 퀴즈를 만들 수 있습니다.
                 </p>
               </div>
+            )}
+            {vocabularies.length > 0 && quizVocabularies.length < 2 && (
+              <p className="mt-3 text-sm text-amber-700 dark:text-amber-300" role="status">
+                선택한 상태의 단어가 2개 이상 있어야 퀴즈를 시작할 수 있어요.
+              </p>
             )}
           </FormCard>
 
@@ -203,7 +235,7 @@ function QuizContent() {
                     <option value={10}>10문제</option>
                     <option value={15}>15문제</option>
                     <option value={20}>20문제</option>
-                    <option value={vocabularies.length}>전체 ({vocabularies.length}문제)</option>
+                    <option value={quizVocabularies.length}>전체 ({quizVocabularies.length}문제)</option>
                   </select>
                 </div>
 
@@ -302,10 +334,10 @@ function QuizContent() {
           <div className="flex justify-center">
             <button
               onClick={startQuiz}
-              disabled={vocabularies.length === 0}
+              disabled={quizVocabularies.length < 2}
               className="px-8 py-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-lg transition-colors duration-200 shadow-sm hover:shadow-sm disabled:cursor-not-allowed text-lg"
             >
-              {vocabularies.length === 0 ? '단어를 선택해주세요' : '퀴즈 시작하기'}
+              {quizVocabularies.length < 2 ? '퀴즈를 시작할 단어가 부족해요' : '퀴즈 시작하기'}
             </button>
           </div>
         </div>

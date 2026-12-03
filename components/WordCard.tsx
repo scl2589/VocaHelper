@@ -3,14 +3,14 @@ import { Definition, Vocabulary } from '@/types/vocabulary';
 interface WordCardProps {
   word: Vocabulary;
   showDefinition: boolean;
-  onToggleMemorized?: (word: Vocabulary) => void;
+  onMarkMemorized?: (word: Vocabulary) => void;
 }
 
-export default function WordCard({ word, showDefinition, onToggleMemorized }: WordCardProps) {
-  const handleToggleMemorized = (e: React.MouseEvent) => {
+export default function WordCard({ word, showDefinition, onMarkMemorized }: WordCardProps) {
+  const handleMarkMemorized = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (onToggleMemorized) {
-      onToggleMemorized(word);
+    if (onMarkMemorized) {
+      onMarkMemorized(word);
     }
   };
 
@@ -48,46 +48,24 @@ export default function WordCard({ word, showDefinition, onToggleMemorized }: Wo
       </div>
 
       <button
-        onClick={handleToggleMemorized}
-        className={`absolute top-4 right-4 transition-all duration-300 transform hover:scale-110 focus:outline-none`}>
-        {word.memorized ? (
-          <div className="flex items-center justify-center space-x-2 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 py-1 px-3 rounded-full shadow-sm border border-green-200 dark:border-green-800">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="inline-block">
-              <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"></path>
-              <path d="m9 12 2 2 4-4"></path>
-            </svg>
-            <span className="text-xs font-medium">외웠어요</span>
-          </div>
-        ) : (
-          <div className="flex items-center justify-center space-x-2 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 py-1 px-3 rounded-full shadow-sm border border-yellow-200 dark:border-yellow-800">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="inline-block">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            <span className="text-xs font-medium">어려워요</span>
-          </div>
-        )}
+        type="button"
+        aria-label={`외웠어요: ${word.word}`}
+        onClick={handleMarkMemorized}
+        className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-full border border-green-300 bg-white px-4 py-2 text-sm font-semibold text-green-800 shadow-sm transition-all hover:border-green-400 hover:bg-green-50 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 dark:border-green-700 dark:bg-gray-800 dark:text-green-300 dark:hover:bg-green-950/40">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true">
+          <path d="m5 12 4 4L19 6" />
+        </svg>
+        <span>외웠어요</span>
       </button>
     </div>
   );

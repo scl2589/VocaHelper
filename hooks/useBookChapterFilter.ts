@@ -89,6 +89,7 @@ export function useBookChapterFilter() {
     book,
     chapters,
     selectedChapters,
+    setSelectedChapters,
     vocabularies,
     filteredVocabularies,
     handleBookSelect,

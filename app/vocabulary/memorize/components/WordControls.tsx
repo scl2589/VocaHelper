@@ -6,16 +6,12 @@ interface WordControlsProps {
   totalWords: number;
   isPlaying: boolean;
   isPronounced: boolean;
-  showOnlyUnmemorized: boolean;
   isShuffled: boolean;
   repetitionsPerWord: number;
   onRepetitionChange: (repetitions: number) => void;
   onShuffle: () => void;
   onPlay: () => void;
   onPronounce: () => void;
-  onFilter: () => void;
-  filteredCount?: number;
-  totalCount?: number;
 }
 
 export default function WordControls({
@@ -23,16 +19,12 @@ export default function WordControls({
   totalWords,
   isPlaying,
   isPronounced,
-  showOnlyUnmemorized,
   isShuffled,
   repetitionsPerWord,
   onRepetitionChange,
   onShuffle,
   onPlay,
   onPronounce,
-  onFilter,
-  filteredCount,
-  totalCount,
 }: WordControlsProps) {
   return (
     <>
@@ -61,28 +53,6 @@ export default function WordControls({
                 <span className="text-gray-700 dark:text-gray-300">재생</span>
               </>
             )}
-          </button>
-          <button
-            onClick={onFilter}
-            className={`ml-3 py-2 px-3 rounded-lg shadow-sm flex items-center text-sm transition-colors duration-200 ${
-              showOnlyUnmemorized
-                ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-800'
-                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600'
-            }`}>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-4 h-4 mr-1 text-current"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
-              />
-            </svg>
-            {showOnlyUnmemorized ? '전체' : '복습'}
           </button>
         </div>
         <button
@@ -128,13 +98,6 @@ export default function WordControls({
         <span>회</span>
         {!isPlaying && <span className="text-xs text-gray-500 dark:text-gray-400">영단어와 모든 뜻을 읽으면 1회예요. 선택한 횟수만큼 반복한 뒤 다음 단어로 넘어가요. 소리를 끄면 1회당 5초 동안 깜빡여요.</span>}
       </div>
-
-      {showOnlyUnmemorized && filteredCount !== undefined && totalCount !== undefined && (
-        <div className="mt-4 mb-2 text-sm text-center text-gray-500 dark:text-gray-400">
-          <span className="font-medium">{filteredCount}</span>개의 단어가 복습이 필요합니다 (전체{' '}
-          <span className="font-medium">{totalCount}</span>개 중)
-        </div>
-      )}
     </>
   );
 }
