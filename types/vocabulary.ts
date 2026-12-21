@@ -1,6 +1,12 @@
+export type VocabularyExample = {
+    sentence: string;
+    translation: string;
+}
+
 export type Definition = {
     definition: string;
     partOfSpeech?: string;
+    examples?: VocabularyExample[];
 }
 
 export type CreateVocabulary = {
