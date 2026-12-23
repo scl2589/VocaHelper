@@ -5,6 +5,40 @@ import Link from 'next/link';
 import ChapterSelectionActions from '@/components/ChapterSelectionActions';
 import { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import styles from './vocabulary.module.css';
+import type { Definition } from '@/types/vocabulary';
+
+function HighlightedSentence({ sentence, word }: { sentence: string; word: string }) {
+    const target = word.trim();
+    if (!target) return <>{sentence}</>;
+    const escaped = Array.from(target).map(char => '\\^$.*+?()[]{}|'.includes(char) ? '\\' + char : char).join('');
+    const parts = sentence.split(new RegExp('(?<![A-Za-z])(' + escaped + ')(?![A-Za-z])', 'gi'));
+    return <>{parts.map((part, index) => index % 2 === 1
+        ? <mark key={index} className="bg-transparent font-bold text-blue-700 dark:text-blue-300">{part}</mark>
+        : part)}</>;
+}
+
+function collectExamples(definitions: Definition[]) {
+    const examples = new Map<string, { sentence: string; translation: string; meanings: string[] }>();
+    for (const def of definitions) {
+        if (!Array.isArray(def.examples)) continue;
+        for (const example of def.examples) {
+            if (typeof example?.sentence !== 'string' || typeof example?.translation !== 'string') continue;
+            const sentence = example.sentence.trim();
+            const translation = example.translation.trim();
+            if (!sentence || !translation) continue;
+            const key = JSON.stringify([sentence, translation]);
+            const meaning = [def.partOfSpeech, def.definition].filter(Boolean).join(' · ');
+            const existing = examples.get(key);
+            if (existing) {
+                if (!existing.meanings.includes(meaning)) existing.meanings.push(meaning);
+            } else {
+                examples.set(key, { sentence, translation, meanings: [meaning] });
+            }
+        }
+    }
+    return Array.from(examples.values());
+}
+
 
 function VocabularyContent() {
     const { books, book, chapters, selectedChapters, filteredVocabularies,
@@ -12,6 +46,17 @@ function VocabularyContent() {
     const [hidden, setHidden] = useState(false);
     const [revealed, setRevealed] = useState<Set<string>>(new Set());
     const [shuffled, setShuffled] = useState(false);
+    const [examplesHidden, setExamplesHidden] = useState(false);
+    const [revealedExamples, setRevealedExamples] = useState<Set<string>>(new Set());
+    const toggleExamples = () => {
+        setExamplesHidden(value => !value);
+        setRevealedExamples(new Set());
+    };
+    const toggleWordExamples = (id: string) => setRevealedExamples(previous => {
+        const next = new Set(previous);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    });
     const toggleMeanings = useCallback(() => {
         setHidden(value => !value);
         setRevealed(new Set());
@@ -67,16 +112,33 @@ function VocabularyContent() {
                     <section className={styles.notebook} aria-label="단어 목록">
                         <div className={styles.toolbar}>
                             <div><p className={styles.eyebrow}>WORD LIST</p><h2>{book || '전체 단어'} <span>{words.length.toLocaleString()}개</span></h2></div>
-                            <div className={styles.tools}><button aria-pressed={shuffled} onClick={() => setShuffled(value => !value)}>{shuffled ? '기본 순서' : '순서 섞기'}</button><button aria-pressed={hidden} onClick={toggleMeanings}>{hidden ? '뜻 모두 보기' : '뜻 가리기'}</button></div>
+                            <div className={`${styles.tools} flex-wrap`}><button aria-pressed={shuffled} onClick={() => setShuffled(value => !value)}>{shuffled ? '기본 순서' : '순서 섞기'}</button><button aria-pressed={hidden} onClick={toggleMeanings}>{hidden ? '뜻 모두 보기' : '뜻 가리기'}</button><button aria-pressed={examplesHidden} onClick={toggleExamples}>{examplesHidden ? '문장 모두 보기' : '문장 가리기'}</button></div>
                         </div>
-                        <div className={styles.columnLabels}><span>단어</span><span>{hidden ? '먼저 떠올린 뒤, 눌러서 확인하세요' : '품사 · 뜻'}</span></div>
+                        <div className={styles.columnLabels}><span>단어</span><span>{hidden ? '먼저 떠올린 뒤, 눌러서 확인하세요' : '품사 · 뜻 · 예문'}</span></div>
                         {words.length === 0 ? <div className={styles.empty}><h3>단어를 담을 자리예요.</h3><p>학습 범위를 바꾸거나 새로운 단어를 추가해 주세요.</p><Link href="/vocabulary/add/excel">엑셀로 단어 가져오기 →</Link></div> :
                             <ol className={styles.words}>{words.map((word, index) => {
                                 const visible = !hidden || revealed.has(word.id);
+                                const examples = collectExamples(word.definitions);
+                                const examplesVisible = !examplesHidden || revealedExamples.has(word.id);
                                 return <li key={word.id} className={styles.wordRow}>
                                     <div className={styles.word}><span className={styles.number}>{String(index + 1).padStart(2, '0')}</span><div><h3>{word.word}</h3>{word.memorized && <span className={styles.learned}>✓ 암기 완료</span>}</div></div>
                                     <div className={styles.meanings}>
                                         {visible ? <><ul>{word.definitions.map((definition, i) => <li key={i}>{definition.partOfSpeech && <span className={styles.part}>{definition.partOfSpeech}</span>}<span>{definition.definition}</span></li>)}</ul>{hidden && <button className={styles.hideAgain} onClick={() => toggleWord(word.id)} aria-label={`${word.word} 뜻 다시 가리기`}>다시 가리기</button>}</> : <button className={styles.reveal} onClick={() => toggleWord(word.id)} aria-label={`${word.word} 뜻 보기`}>뜻 확인하기 <span aria-hidden="true">＋</span></button>}
+                                        {examples.length > 0 && (
+                                            <section className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700" aria-label={word.word + ' 예문'}>
+                                                {examplesVisible ? <>
+                                                    <p className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">예문</p>
+                                                    <div className="space-y-2">
+                                                        {examples.map(example => <div key={JSON.stringify([example.sentence, example.translation])} className="space-y-1 rounded-md bg-slate-100/70 px-3 py-2 dark:bg-slate-800/60">
+                                                            {visible && <p className="text-xs font-medium text-slate-500 dark:text-slate-400 break-words">{example.meanings.join(' / ')}</p>}
+                                                            <p lang="en" className="text-sm leading-relaxed break-words text-slate-900 dark:text-slate-100"><HighlightedSentence sentence={example.sentence} word={word.word} /></p>
+                                                            {visible && <p lang="ko" className="text-xs leading-relaxed break-words text-slate-600 dark:text-slate-300">{example.translation}</p>}
+                                                        </div>)}
+                                                    </div>
+                                                    {examplesHidden && <button className={styles.hideAgain} onClick={() => toggleWordExamples(word.id)} aria-label={word.word + ' 예문 다시 가리기'}>예문 다시 가리기</button>}
+                                                </> : <button className={styles.reveal} onClick={() => toggleWordExamples(word.id)} aria-label={word.word + ' 예문 보기'}>예문 확인하기 <span aria-hidden="true">＋</span></button>}
+                                            </section>
+                                        )}
                                     </div>
                                 </li>;
                             })}</ol>}
