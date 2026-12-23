@@ -70,7 +70,7 @@ export default function MemorizePage() {
     <div className="@container min-h-screen bg-background px-4 py-6 md:px-8 md:py-10">
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-between w-full mb-6">
-          <Title title="깜빡이 학습" />
+          <Title title="반복 학습" />
           <AddButton path="/vocabulary/add" />
         </div>
 
