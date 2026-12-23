@@ -1,40 +1,5 @@
 import { Definition, Vocabulary } from '@/types/vocabulary';
 
-function HighlightedSentence({ sentence, word }: { sentence: string; word: string }) {
-  const target = word.trim();
-  if (!target) return <>{sentence}</>;
-  const escaped = Array.from(target).map(char => '\\^$.*+?()[]{}|'.includes(char) ? '\\' + char : char).join('');
-  const parts = sentence.split(new RegExp('(?<![A-Za-z])(' + escaped + ')(?![A-Za-z])', 'gi'));
-
-  return <>{parts.map((part, index) =>
-    index % 2 === 1
-      ? <mark key={index} className="bg-transparent font-semibold text-blue-700 dark:text-blue-300">{part}</mark>
-      : part
-  )}</>;
-}
-
-function collectExamples(definitions: Definition[]) {
-  const examples = new Map<string, { sentence: string; translation: string; meanings: string[] }>();
-  definitions.forEach(def => {
-    if (!Array.isArray(def.examples)) return;
-    def.examples.forEach(example => {
-      if (typeof example?.sentence !== 'string' || typeof example?.translation !== 'string') return;
-      const sentence = example.sentence.trim();
-      const translation = example.translation.trim();
-      if (!sentence || !translation) return;
-      const key = JSON.stringify([sentence, translation]);
-      const meaning = [def.partOfSpeech, def.definition].filter(Boolean).join(' · ');
-      const existing = examples.get(key);
-      if (existing) {
-        if (!existing.meanings.includes(meaning)) existing.meanings.push(meaning);
-      } else {
-        examples.set(key, { sentence, translation, meanings: [meaning] });
-      }
-    });
-  });
-  return Array.from(examples.values());
-}
-
 interface WordCardProps {
   word: Vocabulary;
   showDefinition: boolean;
@@ -42,8 +7,6 @@ interface WordCardProps {
 }
 
 export default function WordCard({ word, showDefinition, onMarkMemorized }: WordCardProps) {
-  const examples = showDefinition ? collectExamples(word.definitions) : [];
-
   const handleMarkMemorized = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (onMarkMemorized) {
@@ -78,21 +41,6 @@ export default function WordCard({ word, showDefinition, onMarkMemorized }: Word
               <div className="break-words min-w-0">{def.definition}</div>
             </div>
           ))}
-          {examples.length > 0 && (
-            <div className="mt-3 w-full space-y-3 border-t border-slate-200 pt-3 text-left dark:border-slate-700">
-              {examples.map(example => (
-                <div key={JSON.stringify([example.sentence, example.translation])} className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800/70">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{example.meanings.join(' / ')}</p>
-                  <p lang="en" className="break-words text-base leading-6 text-slate-900 dark:text-slate-100">
-                    <HighlightedSentence sentence={example.sentence} word={word.word} />
-                  </p>
-                  <p lang="ko" className="break-words text-sm leading-5 text-slate-600 dark:text-slate-300">
-                    {example.translation}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </div>
 
